@@ -49,6 +49,9 @@ export const postProductos= async(req, res)=>{
 
     } catch (error) {
         console.log(error);
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({message: "Ya existe un producto con ese código"})
+        }
         return res.status(500).json({message: "Error en el servidor"});
     }
 }
@@ -57,27 +60,29 @@ export const postProductos= async(req, res)=>{
 //modificar producto con put - todos los campos
 export const putProductos = async(req, res)=>{
     try {
-
-        //se añaden estas constantes igualmente para no repetir en cada vez que se usan
         const {id}=req.params
-        const { prod_codigo, prod_nombre, prod_stock, prod_precio, prod_activo, prod_imagen }=req.body
+        const { prod_codigo, prod_nombre, prod_descripcion, prod_stock, prod_stock_minimo, prod_precio, prod_activo }=req.body
+        //si llega una imagen nueva se guarda su ruta; si no, ifnull conserva la que ya tenía
+        const prod_imagen= req.file ? `/uploads/${req.file.filename}`:null;
 
-         const [result]= await conmysql.query('update productos set prod_codigo=?, prod_nombre=?, prod_stock=?, prod_precio=?, prod_activo=?, prod_imagen=? where prod_id=?',
-            [prod_codigo, prod_nombre, prod_stock, prod_precio, prod_activo, prod_imagen, id])
+        const [result]= await conmysql.query('update productos set prod_codigo=?, prod_nombre=?, prod_descripcion=?, prod_stock=?, prod_stock_minimo=?, prod_precio=?, prod_activo=?, prod_imagen=ifnull(?,prod_imagen) where prod_id=?',
+            [prod_codigo, prod_nombre, prod_descripcion, prod_stock, prod_stock_minimo, prod_precio, prod_activo, prod_imagen, id])
 
-            if (result.affectedRows<=0){
-                return res.status(404).json({message: "Producto no encontrado."})
-            }
+        if (result.affectedRows<=0){
+            return res.status(404).json({message: "Producto no encontrado."})
+        }
 
-            //Solo para mostrar el producto despues del cambio
-            const [fila]=await conmysql.query('select * from productos where prod_id=?',[id])
-            res.json(fila[0])
-
+        //Solo para mostrar el producto despues del cambio
+        const [fila]=await conmysql.query('select * from productos where prod_id=?',[id])
+        res.json(fila[0])
 
     } catch (error) {
+        console.log(error);
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({message: "Ya existe un producto con ese código"})
+        }
         return res.status(500).json({message: "Error en el servidor"});
     }
-
 }
 
 
@@ -131,7 +136,7 @@ export const patchImagenProducto = async (req, res) => {
             return res.status(400).json({ message: "Debe enviar una imagen" })
         }
         const { id } = req.params
-        const ruta = '/img/' + req.file.filename
+        const ruta = '/uploads/' + req.file.filename
 
         const [result] = await conmysql.query('update productos set prod_imagen=? where prod_id=?', [ruta, id])
         if (result.affectedRows <= 0) {

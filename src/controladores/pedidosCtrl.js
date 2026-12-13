@@ -84,7 +84,9 @@ export const getPedidosXid = async (req, res) => {
 
 //registrar pedido con su detalle, dentro de una transacción
 export const postPedidos = async (req, res) => {
-    const { ped_numero, cli_id, usr_id, ped_observacion, detalle } = req.body || {}
+    const { ped_numero, cli_id, ped_observacion, detalle } = req.body || {}
+    //el usuario que registra el pedido sale del token (o del body, como en las pruebas de Postman)
+    const usr_id = req.usuario?.usr_id || req.body?.usr_id
 
     //validaciones antes de abrir la transacción
     if (!cli_id || !usr_id || !Array.isArray(detalle) || detalle.length === 0) {
