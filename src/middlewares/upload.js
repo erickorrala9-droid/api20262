@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 
 // Configurar destino y nombre del archivo
 const storage = multer.diskStorage({
-  destination: path.join(__dirname, './uploads'), // Carpeta destino
+  destination: path.join(__dirname, '../uploads'), // Carpeta destino
   filename: (req, file, cb) => {
     const uniqueName = Date.now() + '-' + file.originalname;
     cb(null, uniqueName);
